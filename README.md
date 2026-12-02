@@ -2,6 +2,8 @@
 
 Mobile-first blackjack built with React and TypeScript. Play money only.
 
+**▶ Play: https://blackjack-mikhail.duckdns.org**
+
 ## Features
 
 - 6-deck shoe with a cut card (~75% penetration), blackjack pays 3:2, dealer stands on soft 17
@@ -46,8 +48,8 @@ The app is a static build served by nginx in a small multi-stage Docker image
 (Node builds and runs the tests, the final image contains only nginx and `dist/`).
 
 ```bash
-docker compose up -d --build     # http://<server>:8080
-curl http://<server>:8080/healthz
+docker compose up -d --build     # http://<server>:8090
+curl http://<server>:8090/healthz
 ```
 
 nginx caches hashed assets for a year (`immutable`) and always revalidates `index.html`,
@@ -55,7 +57,7 @@ so a new deploy is visible on the next page load.
 
 ## Roadmap
 
-- [x] Docker image (nginx) deployed on a homelab server
+- [x] Docker image (nginx) deployed on a homelab server behind Nginx Proxy Manager (Let's Encrypt HTTPS)
 - [ ] Kubernetes manifests
 - [ ] Product analytics (PostHog): round funnel and an A/B test on the betting UI
 - [ ] Playwright end-to-end tests on mobile and desktop viewports
