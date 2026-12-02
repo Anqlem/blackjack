@@ -139,6 +139,25 @@ describe('betting and bankroll', () => {
     expect(s.hands[0].bet).toBe(25)
   })
 
+  it('quick bet places the stake and deals in one action', () => {
+    const s = play(table(['10', '9', '7', '8']), { type: 'quickBet', amount: 50 })
+    expect(s.phase).toBe('player')
+    expect(s.hands[0].bet).toBe(50)
+    expect(s.balance).toBe(950)
+  })
+
+  it('quick bet starts the next round straight from a settled table', () => {
+    let s = play(table(['10', '9', '9', '8', '10', '7', '10', '8']), bet(25), { type: 'deal' }, { type: 'stand' })
+    s = play(s, { type: 'quickBet', amount: 100 })
+    expect(s.round).toBe(2)
+    expect(s.hands[0].bet).toBe(100)
+  })
+
+  it('quick bet is ignored when it exceeds the balance', () => {
+    const s = table(['2', '3', '4', '5'], 40)
+    expect(reduce(s, { type: 'quickBet', amount: 50 }, rules)).toBe(s)
+  })
+
   it('reshuffles when the shoe runs below the cut card', () => {
     const s = reduce(table(['2', '3']), bet(10), DEFAULT_RULES)
     const dealt = reduce(s, { type: 'deal' }, DEFAULT_RULES)

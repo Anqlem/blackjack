@@ -427,6 +427,17 @@ button:disabled {
   background: rgba(0, 0, 0, 0.3);
 }
 
+.controls-placeholder {
+  height: 120px;
+}
+
+.presets-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 .chips {
   display: flex;
   justify-content: center;

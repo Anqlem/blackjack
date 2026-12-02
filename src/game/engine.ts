@@ -41,6 +41,8 @@ export type Action =
   | { type: 'clearBet' }
   | { type: 'deal' }
   | { type: 'rebet' }
+  /** One tap: replace the stake with `amount` and deal. */
+  | { type: 'quickBet'; amount: number }
   | { type: 'hit' }
   | { type: 'stand' }
   | { type: 'double' }
@@ -99,7 +101,7 @@ export function reduce(state: GameState, action: Action, rules: Rules = DEFAULT_
   const s = structuredClone(state)
 
   // Betting actions after a finished round start the next one.
-  if (s.phase === 'settled' && ['addChip', 'clearBet', 'deal', 'rebet'].includes(action.type)) {
+  if (s.phase === 'settled' && ['addChip', 'clearBet', 'deal', 'rebet', 'quickBet'].includes(action.type)) {
     clearTable(s)
   }
 
@@ -118,6 +120,10 @@ export function reduce(state: GameState, action: Action, rules: Rules = DEFAULT_
     case 'rebet':
       if (s.phase !== 'betting' || s.lastBet === 0) return state
       s.bet = Math.min(s.lastBet, rules.maxBet, s.balance)
+      return deal(s, rules) ?? state
+    case 'quickBet':
+      if (s.phase !== 'betting') return state
+      s.bet = action.amount
       return deal(s, rules) ?? state
     case 'deal':
       return deal(s, rules) ?? state

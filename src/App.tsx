@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { track } from './analytics'
 import { PlayingCard } from './components/PlayingCard'
 import { availableActions, reduce, roundNet, type Action, type GameState, type Outcome } from './game/engine'
 import { formatHandValue, handValue } from './game/hand'
 import { DEFAULT_RULES as RULES } from './game/rules'
 import { loadState, saveState } from './storage'
+import { useExperiment } from './useExperiment'
 
 const CHIPS = [5, 25, 100, 500] as const
+/** Experiment "bet-presets": one-tap stakes instead of chips + Deal. */
+const PRESETS = [10, 25, 50, 100] as const
 const DEAL_STEP = 150 // ms between cards on the initial deal
 const DEALER_STEP = 450 // ms between dealer draws
 const FLIP_MS = 400
@@ -44,22 +47,47 @@ export default function App() {
     if (!settled || revealedRound === state.round) return
     const timer = setTimeout(() => {
       setRevealedRound(state.round)
-      track('round_end', {
+      track('round_finished', {
         round: state.round,
+        bet: state.hands.reduce((sum, h) => sum + h.bet, 0),
         net: roundNet(state),
         outcomes: state.hands.map((h) => h.outcome),
         hands: state.hands.length,
+        doubled: state.hands.some((h) => h.doubled),
+        balance: state.balance,
       })
     }, revealDuration(state))
     return () => clearTimeout(timer)
   }, [settled, state, revealedRound])
 
+  const variant = useExperiment('bet-presets')
+  const roundsThisVisit = useRef(0)
+
   const dispatch = useCallback(
     (action: Action) => {
-      track('action', { ...action, round: state.round })
+      // The engine is pure, so we can preview the result to decide what to track.
+      const next = reduce(state, action, RULES)
+      if (next === state) return // invalid action: nothing happens
+      if (next.round > state.round) {
+        roundsThisVisit.current += 1
+        track('round_started', {
+          round: next.round,
+          bet: next.hands[0]?.bet,
+          method: action.type === 'quickBet' ? 'preset' : action.type === 'rebet' ? 'rebet' : 'chips',
+          rounds_this_visit: roundsThisVisit.current,
+          ...(roundsThisVisit.current === 1 && {
+            // performance.now() counts from the start of page navigation
+            ms_to_first_round: Math.round(performance.now()),
+          }),
+        })
+      } else if (action.type === 'resetBankroll') {
+        track('bankroll_reset')
+      } else if (state.phase === 'player') {
+        track('player_action', { action: action.type, hands: state.hands.length })
+      }
       rawDispatch(action)
     },
-    [state.round],
+    [state],
   )
 
   const can = availableActions(state, RULES)
@@ -222,6 +250,24 @@ export default function App() {
               Out of chips — reset to {fmt(RULES.startingBalance)}
             </button>
           </div>
+        ) : variant === null ? (
+          <div className="controls-placeholder" aria-busy="true" />
+        ) : variant === 'test' ? (
+          <>
+            <p className="presets-hint">Tap a bet to deal</p>
+            <div className="actions" role="group" aria-label="Quick bets">
+              {PRESETS.map((value) => (
+                <button
+                  key={value}
+                  className="btn primary"
+                  disabled={busy || value > state.balance}
+                  onClick={() => dispatch({ type: 'quickBet', amount: value })}
+                >
+                  {fmt(value)}
+                </button>
+              ))}
+            </div>
+          </>
         ) : (
           <>
             <div className="chips" role="group" aria-label="Chips">

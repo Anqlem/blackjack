@@ -42,6 +42,38 @@ npm run lint     # oxlint
 npm run build    # type-check + production build
 ```
 
+## Analytics and A/B testing
+
+Events go to PostHog (EU cloud). The SDK is loaded lazily after the first render, in its own chunk,
+so the main bundle grows by about 1 kB. No cookies or localStorage are used, so no consent banner
+is needed; the trade-off is that one visit counts as one user.
+
+| Event | When | Key properties |
+|---|---|---|
+| `$pageview` | page load | |
+| `round_started` | cards are dealt | `bet`, `method` (chips / rebet / preset), `rounds_this_visit`, `ms_to_first_round` |
+| `player_action` | hit, stand, double, split | `action`, `hands` |
+| `round_finished` | after the dealer reveal | `net`, `outcomes`, `doubled`, `balance` |
+| `bankroll_reset` | player ran out of chips | |
+
+Because the game engine is pure, the UI previews `reduce(state, action)` before dispatching and
+tracks only what actually changed (a new round, a real move), never clicks that did nothing.
+
+**Funnel:** visit → first round → second round → fifth round.
+
+**Experiment `bet-presets`.** Hypothesis: one-tap stakes (10 / 25 / 50 / 100 that bet *and* deal)
+get players into the first round faster and lead to more rounds per visit than chips + Deal.
+- Control: chips, Clear, Deal, Rebet
+- Test: four preset buttons
+- Primary metric: `round_started` per visit. Secondary: `ms_to_first_round`.
+- Guardrail: average `bet` must not drop.
+
+The variant comes from a PostHog feature flag and is attached to every event. If PostHog is blocked
+or slow (over 1.5 s), the player gets the control UI, so the game never waits on analytics.
+Force a variant for QA with `?exp-bet-presets=test`.
+
+Results: _to be added once there is enough traffic._
+
 ## Deployment
 
 The app is a static build served by nginx in a small multi-stage Docker image
@@ -72,6 +104,7 @@ so a new deploy is visible on the next page load.
 - [x] Docker image (nginx) deployed on a homelab server behind Nginx Proxy Manager (Let's Encrypt HTTPS)
 - [x] Continuous deployment: GitHub Actions → GHCR → Watchtower
 - [ ] Kubernetes manifests
-- [ ] Product analytics (PostHog): round funnel and an A/B test on the betting UI
+- [x] Product analytics (PostHog): event tracking, round funnel, A/B test on the betting UI
+- [ ] Publish the A/B test results
 - [ ] Playwright end-to-end tests on mobile and desktop viewports
 - [ ] Lighthouse CI performance budget

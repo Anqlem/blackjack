@@ -6,6 +6,9 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY . .
+# Public PostHog project key, baked into the browser bundle at build time (empty = analytics off)
+ARG VITE_POSTHOG_KEY=""
+ENV VITE_POSTHOG_KEY=$VITE_POSTHOG_KEY
 RUN npm test && npm run build
 
 # --- Runtime stage: only nginx and the built files ---
