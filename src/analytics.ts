@@ -6,11 +6,15 @@
  * - Without VITE_POSTHOG_KEY (local dev, tests) nothing is sent: events are only logged.
  * - No cookies or localStorage: identity lives in memory for one page load,
  *   so no consent banner is needed. Trade-off: a "user" in PostHog is one visit.
+ * - In production, requests go through our own nginx at /e/ (see nginx.conf),
+ *   because ad blockers block *.posthog.com and would silently drop events.
  */
 import type { PostHog } from 'posthog-js'
 
 const KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined
-const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) ?? 'https://eu.i.posthog.com'
+const HOST =
+  (import.meta.env.VITE_POSTHOG_HOST as string | undefined) ??
+  (import.meta.env.DEV || typeof window === 'undefined' ? 'https://eu.i.posthog.com' : `${window.location.origin}/e`)
 
 let client: PostHog | null = null
 const pending: [string, Record<string, unknown>][] = []
@@ -21,6 +25,7 @@ const ready: Promise<PostHog | null> =
         .then(({ default: posthog }) => {
           posthog.init(KEY, {
             api_host: HOST,
+            ui_host: 'https://eu.posthog.com',
             persistence: 'memory',
             person_profiles: 'identified_only',
             autocapture: false,
@@ -28,6 +33,7 @@ const ready: Promise<PostHog | null> =
             capture_pageleave: true,
             disable_session_recording: true,
             disable_surveys: true,
+            capture_dead_clicks: false,
             respect_dnt: true,
           })
           client = posthog

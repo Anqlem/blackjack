@@ -14,6 +14,9 @@ RUN npm test && npm run build
 # --- Runtime stage: only nginx and the built files ---
 FROM nginx:1.27-alpine
 
+# CA bundle for verifying PostHog's TLS certificate in the /e/ reverse proxy
+RUN apk add --no-cache ca-certificates
+
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
