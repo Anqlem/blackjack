@@ -36,5 +36,13 @@ export async function placeBetAndDeal(page: Page, chips: number[]) {
   await page.getByRole('button', { name: 'Deal', exact: true }).click()
 }
 
-export const test = base
+export const test = base.extend({
+  page: async ({ page }, provide) => {
+    // The A/B variant is random for real players; tests start in control unless the URL forces one
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('blackjack:exp:bet-presets')) localStorage.setItem('blackjack:exp:bet-presets', 'control')
+    })
+    await provide(page)
+  },
+})
 export { expect }

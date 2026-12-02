@@ -174,6 +174,25 @@ test.describe('experiment: bet-presets', () => {
     await expect(balance(page)).toHaveText('950')
   })
 
+  test('a player keeps the same variant across visits', async ({ page }) => {
+    await page.addInitScript(() => {
+      if (!sessionStorage.getItem('cleared')) {
+        localStorage.removeItem('blackjack:exp:bet-presets')
+        sessionStorage.setItem('cleared', '1')
+      }
+    })
+    await page.goto('/')
+    const presets = page.getByRole('group', { name: 'Quick bets' })
+    const chips = page.getByRole('group', { name: 'Chips' })
+    await expect(presets.or(chips)).toBeVisible()
+    const first = (await presets.count()) > 0 ? 'test' : 'control'
+
+    for (let i = 0; i < 3; i++) {
+      await page.reload()
+      await expect(first === 'test' ? presets : chips).toBeVisible()
+    }
+  })
+
   test('the control variant keeps chips and Deal', async ({ page }) => {
     await page.goto('/?exp-bet-presets=control')
     await expect(page.getByRole('button', { name: 'Add 25' })).toBeVisible()

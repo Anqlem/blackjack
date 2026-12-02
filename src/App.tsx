@@ -59,6 +59,7 @@ export default function App() {
   }, [settled, state, revealedRound])
 
   const variant = useExperiment('bet-presets')
+  useEffect(() => track('$pageview'), [])
   const roundsThisVisit = useRef(0)
 
   const dispatch = useCallback(
@@ -250,8 +251,6 @@ export default function App() {
               Out of chips — reset to {fmt(RULES.startingBalance)}
             </button>
           </div>
-        ) : variant === null ? (
-          <div className="controls-placeholder" aria-busy="true" />
         ) : variant === 'test' ? (
           <>
             <p className="presets-hint">Tap a bet to deal</p>

@@ -1,19 +1,12 @@
 import { useEffect, useState } from 'react'
-import { getVariant, setSuperProperties, type Variant } from './analytics'
+import { setSuperProperties } from './analytics'
+import { assignVariant, type Variant } from './experiment'
 
-/** Returns the experiment variant, or null while it is still being resolved. */
-export function useExperiment(flag: string): Variant | null {
-  const [variant, setVariant] = useState<Variant | null>(null)
+export function useExperiment(flag: string): Variant {
+  const [variant] = useState(() => assignVariant(flag))
   useEffect(() => {
-    let active = true
-    void getVariant(flag).then((v) => {
-      if (!active) return
-      setVariant(v)
-      setSuperProperties({ [`exp_${flag}`]: v })
-    })
-    return () => {
-      active = false
-    }
-  }, [flag])
+    // PostHog attributes experiment results by this property on the exposure event ($pageview)
+    setSuperProperties({ [`$feature/${flag}`]: variant })
+  }, [flag, variant])
   return variant
 }

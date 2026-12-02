@@ -69,9 +69,9 @@ The Docker image is published only after unit tests, e2e tests and Lighthouse ha
 Events go to PostHog (EU cloud). The SDK is loaded lazily after the first render, in its own chunk,
 so the main bundle grows by about 1 kB. In production all PostHog traffic goes through the site's own
 nginx at `/e/` (a reverse proxy), because ad blockers block `*.posthog.com` and would silently drop
-a large share of events. Analytics respects the player's privacy signals: with Do Not Track or
-Global Privacy Control enabled, nothing is sent at all. No cookies or localStorage are used, so no consent banner
-is needed; the trade-off is that one visit counts as one user.
+a large share of events. PostHog stores no cookies or IDs in the browser; the trade-off is that one
+visit counts as one user. Analytics respects the player's privacy signals: with Do Not Track or
+Global Privacy Control enabled, nothing is sent at all.
 
 | Event | When | Key properties |
 |---|---|---|
@@ -93,9 +93,11 @@ get players into the first round faster and lead to more rounds per visit than c
 - Primary metric: `round_started` per visit. Secondary: `ms_to_first_round`.
 - Guardrail: average `bet` must not drop.
 
-The variant comes from a PostHog feature flag and is attached to every event. If PostHog is blocked
-or slow (over 1.5 s), the player gets the control UI, so the game never waits on analytics.
-Force a variant for QA with `?exp-bet-presets=test`.
+The variant is assigned in the browser (50/50, saved so a returning player keeps it) and sent to
+PostHog as `$feature/bet-presets` on every event, with `$pageview` as the exposure event. The UI never
+waits for the network: an earlier version fetched the variant from PostHog feature flags, and the
+betting controls stayed empty for over a second on slow connections. Force a variant for QA with
+`?exp-bet-presets=test`.
 
 Results: _to be added once there is enough traffic._
 
