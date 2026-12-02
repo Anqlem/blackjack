@@ -47,7 +47,8 @@ npm run build    # type-check + production build
 Events go to PostHog (EU cloud). The SDK is loaded lazily after the first render, in its own chunk,
 so the main bundle grows by about 1 kB. In production all PostHog traffic goes through the site's own
 nginx at `/e/` (a reverse proxy), because ad blockers block `*.posthog.com` and would silently drop
-a large share of events. No cookies or localStorage are used, so no consent banner
+a large share of events. Analytics respects the player's privacy signals: with Do Not Track or
+Global Privacy Control enabled, nothing is sent at all. No cookies or localStorage are used, so no consent banner
 is needed; the trade-off is that one visit counts as one user.
 
 | Event | When | Key properties |
