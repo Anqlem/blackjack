@@ -1,0 +1,8 @@
+services:
+    blackjack:
+        build: .
+        image: blackjack:latest
+        container_name: blackjack
+        ports:
+            - "8090:80"
+        restart: unless-stopped
