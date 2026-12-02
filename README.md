@@ -47,9 +47,21 @@ npm run build    # type-check + production build
 The app is a static build served by nginx in a small multi-stage Docker image
 (Node builds and runs the tests, the final image contains only nginx and `dist/`).
 
+```
+git push ─▶ GitHub Actions: lint, tests, build
+              └─▶ build image ─▶ ghcr.io/anqlem/blackjack:latest (+ :<commit sha>)
+                                    ▲
+homelab:  Watchtower polls GHCR every 60 s ─▶ pulls the new image, restarts the container
+          Nginx Proxy Manager ─▶ HTTPS (Let's Encrypt) ─▶ blackjack:8090
+```
+
+Deployment is pull-based: the server is never exposed to CI and holds no deploy keys.
+A commit that fails lint or tests never produces an image, so it never reaches the server.
+Every image is also tagged with its commit SHA, so rolling back is one `docker run` away.
+
 ```bash
-docker compose up -d --build     # http://<server>:8090
-curl http://<server>:8090/healthz
+docker compose up -d                 # first start on the server
+curl http://<server>:8090/healthz    # → ok
 ```
 
 nginx caches hashed assets for a year (`immutable`) and always revalidates `index.html`,
@@ -58,6 +70,7 @@ so a new deploy is visible on the next page load.
 ## Roadmap
 
 - [x] Docker image (nginx) deployed on a homelab server behind Nginx Proxy Manager (Let's Encrypt HTTPS)
+- [x] Continuous deployment: GitHub Actions → GHCR → Watchtower
 - [ ] Kubernetes manifests
 - [ ] Product analytics (PostHog): round funnel and an A/B test on the betting UI
 - [ ] Playwright end-to-end tests on mobile and desktop viewports

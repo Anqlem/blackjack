@@ -1,8 +1,26 @@
 services:
-    blackjack:
-        build: .
-        image: blackjack:latest
-        container_name: blackjack
-        ports:
-            - "8090:80"
-        restart: unless-stopped
+  blackjack:
+    # Image built and pushed by GitHub Actions (see .github/workflows/ci.yml).
+    # To build locally instead: docker build -t ghcr.io/anqlem/blackjack:latest .
+    image: ghcr.io/anqlem/blackjack:latest
+    container_name: blackjack
+    ports:
+      - "8090:80"
+    restart: unless-stopped
+    labels:
+      # Opt in to automatic updates by Watchtower
+      - com.centurylinklabs.watchtower.enable=true
+
+  # Checks GHCR every minute and restarts blackjack when a new :latest image appears.
+  # Label mode: it ignores every container without the label above (pihole, NPM, etc.).
+  watchtower:
+    image: nickfedor/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    environment:
+      WATCHTOWER_LABEL_ENABLE: "true"
+      WATCHTOWER_POLL_INTERVAL: "60"
+      WATCHTOWER_CLEANUP: "true"
+      TZ: Europe/Tallinn
