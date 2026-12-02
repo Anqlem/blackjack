@@ -4,7 +4,6 @@ export interface Rules {
   blackjackPayout: number
   /** false = dealer stands on soft 17 (S17) */
   dealerHitsSoft17: boolean
-  /** Maximum number of player hands after splitting */
   maxHands: number
   minBet: number
   maxBet: number

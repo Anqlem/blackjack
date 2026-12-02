@@ -26,12 +26,10 @@ export interface GameState {
   bet: number
   lastBet: number
   shoe: Card[]
-  /** PRNG state used for the next shuffle. */
   seed: number
   dealer: Card[]
   hands: PlayerHand[]
   active: number
-  /** True if the shoe was reshuffled at the start of this round. */
   reshuffled: boolean
   round: number
 }
@@ -47,7 +45,11 @@ export type Action =
   | { type: 'stand' }
   | { type: 'double' }
   | { type: 'split' }
-  | { type: 'resetBankroll' }
+  /**
+   * Refill the balance when the player can no longer afford a bet.
+   * `minStake` is the smallest stake the current UI offers (defaults to the table minimum).
+   */
+  | { type: 'resetBankroll'; minStake?: number }
 
 export function initialState(seed: number, rules: Rules = DEFAULT_RULES): GameState {
   const state: GameState = {
@@ -177,7 +179,7 @@ export function reduce(state: GameState, action: Action, rules: Rules = DEFAULT_
       return s
     }
     case 'resetBankroll':
-      if (s.phase === 'player' || s.balance >= rules.minBet) return state
+      if (s.phase === 'player' || s.balance >= Math.max(rules.minBet, action.minStake ?? 0)) return state
       clearTable(s)
       s.balance = rules.startingBalance
       s.lastBet = 0

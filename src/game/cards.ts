@@ -15,7 +15,6 @@ export function isRed(card: Card): boolean {
   return card.suit === '♥' || card.suit === '♦'
 }
 
-/** An ordered (unshuffled) shoe of `decks` standard 52-card decks. */
 export function createShoe(decks: number): Card[] {
   const shoe: Card[] = []
   for (let d = 0; d < decks; d++) {
@@ -40,7 +39,6 @@ export function mulberry32(seed: number): () => number {
   }
 }
 
-/** Fisher–Yates shuffle. Returns a new array. */
 export function shuffle<T>(items: readonly T[], rng: () => number): T[] {
   const result = [...items]
   for (let i = result.length - 1; i > 0; i--) {

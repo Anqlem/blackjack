@@ -38,8 +38,6 @@ button:disabled {
   cursor: default;
 }
 
-/* ---------- Layout ---------- */
-
 .app {
   display: flex;
   flex-direction: column;
@@ -184,8 +182,6 @@ button:disabled {
   width: 100%;
 }
 
-/* ---------- Hands & cards ---------- */
-
 .hand {
   display: flex;
   justify-content: center;
@@ -288,8 +284,6 @@ button:disabled {
     transform: none;
   }
 }
-
-/* ---------- Player hands ---------- */
 
 .hands {
   display: flex;
@@ -420,8 +414,6 @@ button:disabled {
   }
 }
 
-/* ---------- Controls (thumb zone) ---------- */
-
 .controls {
   display: flex;
   flex-direction: column;
@@ -532,8 +524,6 @@ button:disabled {
     filter: brightness(1.1);
   }
 }
-
-/* ---------- Larger screens ---------- */
 
 @media (min-width: 720px) {
   .app {

@@ -25,7 +25,6 @@ test.describe('a round of blackjack', () => {
     await expect(page.getByText('Blackjack!')).toBeVisible()
     await expect(page.getByText('+150')).toBeVisible()
     await expect(balance(page)).toHaveText('1,150')
-    // No player actions once the round is over
     await expect(page.getByRole('button', { name: 'Hit' })).toHaveCount(0)
   })
 
@@ -91,6 +90,27 @@ test.describe('around the game', () => {
   test('a broke player can reset the bankroll', async ({ page }) => {
     await rigShoe(page, [], { balance: 3 })
     await page.goto('/')
+    await page.getByRole('button', { name: /reset to 1,000/ }).click()
+    await expect(balance(page)).toHaveText('1,000')
+  })
+
+  test('losing the last chips offers a refill right away', async ({ page }) => {
+    // Balance 100, bet it all: P 10, 9 = 19 vs D 7, 8 + 5 = 20 → lose
+    await rigShoe(page, ['10', '7', '9', '8'], { balance: 100 })
+    await page.goto('/')
+    await placeBetAndDeal(page, [100])
+    await page.getByRole('button', { name: 'Stand' }).click()
+    await expect(page.getByText('Lose')).toBeVisible()
+    await expect(balance(page)).toHaveText('0')
+
+    await page.getByRole('button', { name: /reset to 1,000/ }).click()
+    await expect(balance(page)).toHaveText('1,000')
+  })
+
+  test('quick-bet players are never stuck below the smallest preset', async ({ page }) => {
+    // 7 is above the table minimum (5) but below the smallest preset (10)
+    await rigShoe(page, [], { balance: 7 })
+    await page.goto('/?exp-bet-presets=test')
     await page.getByRole('button', { name: /reset to 1,000/ }).click()
     await expect(balance(page)).toHaveText('1,000')
   })

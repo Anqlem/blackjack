@@ -8,7 +8,6 @@ import { loadState, saveState } from './storage'
 import { useExperiment } from './useExperiment'
 
 const CHIPS = [5, 25, 100, 500] as const
-/** Experiment "bet-presets": one-tap stakes instead of chips + Deal. */
 const PRESETS = [10, 25, 50, 100] as const
 const DEAL_STEP = 150 // ms between cards on the initial deal
 const DEALER_STEP = 450 // ms between dealer draws
@@ -26,7 +25,6 @@ const OUTCOME_LABEL: Record<Outcome, string> = {
 
 const reducer = (state: GameState, action: Action) => reduce(state, action, RULES)
 
-/** How long the dealer's reveal animation takes for a settled round. */
 function revealDuration(state: GameState): number {
   const dealerDraws = Math.max(0, state.dealer.length - 2)
   const initialDeal = 4 * DEAL_STEP + FLIP_MS
@@ -67,7 +65,7 @@ export default function App() {
     (action: Action) => {
       // The engine is pure, so we can preview the result to decide what to track.
       const next = reduce(state, action, RULES)
-      if (next === state) return // invalid action: nothing happens
+      if (next === state) return
       if (next.round > state.round) {
         roundsThisVisit.current += 1
         track('round_started', {
@@ -95,10 +93,12 @@ export default function App() {
   const payouts = state.hands.reduce((sum, h) => sum + (h.payout ?? 0), 0)
   const shownBalance = busy ? state.balance - payouts : state.balance
   const bettingOpen = state.phase === 'betting' || revealed
-  const bankrupt = bettingOpen && state.bet === 0 && state.balance < RULES.minBet
   const betOnTable = state.phase === 'betting' ? state.bet : 0
+  const minStake = variant === 'test' ? PRESETS[0] : CHIPS[0]
+  // After a round, state.bet still holds the finished round's stake, so only a bet
+  // placed for the next round counts here.
+  const bankrupt = bettingOpen && betOnTable === 0 && state.balance < minStake
 
-  // Keyboard shortcuts for desktop players.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey) return
@@ -246,7 +246,7 @@ export default function App() {
           </div>
         ) : bankrupt ? (
           <div className="actions single">
-            <button className="btn primary" onClick={() => dispatch({ type: 'resetBankroll' })}>
+            <button className="btn primary" onClick={() => dispatch({ type: 'resetBankroll', minStake })}>
               Out of chips — reset to {fmt(RULES.startingBalance)}
             </button>
           </div>

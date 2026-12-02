@@ -1,4 +1,3 @@
-# --- Build stage: install dependencies, run tests, build static files ---
 FROM node:22-alpine AS build
 WORKDIR /app
 
@@ -11,7 +10,6 @@ ARG VITE_POSTHOG_KEY=""
 ENV VITE_POSTHOG_KEY=$VITE_POSTHOG_KEY
 RUN npm test && npm run build
 
-# --- Runtime stage: only nginx and the built files ---
 FROM nginx:1.27-alpine
 
 # CA bundle for verifying PostHog's TLS certificate in the /e/ reverse proxy

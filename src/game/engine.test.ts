@@ -158,6 +158,29 @@ describe('betting and bankroll', () => {
     expect(reduce(s, { type: 'quickBet', amount: 50 }, rules)).toBe(s)
   })
 
+  it('refills a broke player', () => {
+    const s = play(table(['2'], 3), { type: 'resetBankroll' })
+    expect(s.balance).toBe(rules.startingBalance)
+  })
+
+  it('does not refill a player who can still afford the smallest stake', () => {
+    const s = table(['2'], 7)
+    expect(reduce(s, { type: 'resetBankroll' }, rules)).toBe(s)
+    expect(reduce(s, { type: 'resetBankroll', minStake: 5 }, rules)).toBe(s)
+  })
+
+  it('refills when the smallest stake in the UI is above the table minimum', () => {
+    // e.g. quick-bet presets start at 10, so a balance of 7 is stuck without a refill
+    const s = play(table(['2'], 7), { type: 'resetBankroll', minStake: 10 })
+    expect(s.balance).toBe(rules.startingBalance)
+  })
+
+  it('never refills in the middle of a round', () => {
+    const s = play(table(['10', '9', '7', '8'], 10), bet(5), { type: 'deal' })
+    expect(s.phase).toBe('player')
+    expect(reduce(s, { type: 'resetBankroll', minStake: 1000 }, rules)).toBe(s)
+  })
+
   it('reshuffles when the shoe runs below the cut card', () => {
     const s = reduce(table(['2', '3']), bet(10), DEFAULT_RULES)
     const dealt = reduce(s, { type: 'deal' }, DEFAULT_RULES)
