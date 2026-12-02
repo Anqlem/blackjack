@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Playwright and Lighthouse CI output
+/test-results/
+/playwright-report/
+/.lighthouseci/

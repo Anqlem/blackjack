@@ -37,10 +37,32 @@ renders the state and times the animations.
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npm test         # Vitest: unit + property-based tests (fast-check)
-npm run lint     # oxlint
-npm run build    # type-check + production build
+npm test           # Vitest: unit + property-based tests (fast-check)
+npm run test:e2e   # Playwright: end-to-end tests on mobile and desktop
+npm run lighthouse # Lighthouse CI against the production build (run npm run build first)
+npm run lint       # oxlint
+npm run build      # type-check + production build
 ```
+
+## Testing
+
+| Layer | Tool | What it covers |
+|---|---|---|
+| Unit | Vitest + fast-check | Hand values, payouts, splits, doubles, dealer rules, reshuffling; property-based tests for soft/hard totals |
+| End-to-end | Playwright | Full rounds in a real browser against the production build, on 412px and 320px phones and desktop |
+| Performance | Lighthouse CI | Mobile profile, 3 runs; the build fails below the budgets in `lighthouserc.json` |
+
+The e2e tests start the game with a **rigged shoe** written to `localStorage` before the page loads,
+so every round is deterministic: a natural blackjack pays exactly 3:2, a split really produces two
+hands, a double draws exactly one card. They also check things unit tests can't see: the dealer's
+reveal holds the result back until the animation ends, progress survives a reload, the layout never
+scrolls sideways on a 320px screen, and both variants of the A/B experiment render correctly.
+
+**Lighthouse (mobile):** Performance 100, Accessibility 100, Best Practices 100, SEO 100 ·
+LCP 0.8 s · CLS 0 · 78 kB transferred. PostHog is loaded lazily after the first render, so it does
+not affect these numbers.
+
+The Docker image is published only after unit tests, e2e tests and Lighthouse have all passed.
 
 ## Analytics and A/B testing
 
@@ -106,8 +128,7 @@ so a new deploy is visible on the next page load.
 
 - [x] Docker image (nginx) deployed on a homelab server behind Nginx Proxy Manager (Let's Encrypt HTTPS)
 - [x] Continuous deployment: GitHub Actions → GHCR → Watchtower
-- [ ] Kubernetes manifests
 - [x] Product analytics (PostHog): event tracking, round funnel, A/B test on the betting UI
+- [x] Playwright end-to-end tests on mobile and desktop viewports
+- [x] Lighthouse CI performance budget
 - [ ] Publish the A/B test results
-- [ ] Playwright end-to-end tests on mobile and desktop viewports
-- [ ] Lighthouse CI performance budget

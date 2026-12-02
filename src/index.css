@@ -48,6 +48,9 @@ button:disabled {
   margin: 0 auto;
   background: radial-gradient(ellipse at 50% 35%, #157a4e 0%, var(--felt) 45%, var(--felt-dark) 100%);
   padding-bottom: env(safe-area-inset-bottom);
+  /* Cards fly in from off the table; clip them at its edge instead of widening the page.
+     clip (unlike hidden) does not create a scroll container. */
+  overflow-x: clip;
 }
 
 .topbar {
